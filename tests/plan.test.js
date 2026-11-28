@@ -55,6 +55,21 @@ test('Every plan item includes why and effect, and respects scenarios', () => {
   );
 });
 
+test('Plan handles elderly and heart/diabetes with nocturnal monitoring', () => {
+  const plan = generatePlan(280, {
+    groups: ['elderly', 'heartDiabetes'],
+    commute: 'car',
+    cooking: 'lpgElectric',
+    heating: 'electric',
+    budget: 'moderate',
+    purifier: 'hepa'
+  });
+
+  assert.ok(plan.evening.some((e) => e.title.includes('Clean Room')));
+  assert.ok(plan.indoorHacks.some((h) => h.title.includes('HEPA')));
+  assert.ok(plan.daytime.some((d) => d.title.includes('recirculate')));
+});
+
 test('Plan supports multilingual generation in Hindi and Gujarati', () => {
   const planHi = generatePlan(
     320,

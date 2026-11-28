@@ -39,9 +39,14 @@ test('estimateHazeFromPixels detects clear on high-contrast colourful pixels', (
   assert.equal(res.level, 'clear');
 });
 
+test('estimateHazeFromPixels throws on invalid input', () => {
+  assert.throws(() => estimateHazeFromPixels(null, 10, 10));
+  assert.throws(() => estimateHazeFromPixels(new Uint8ClampedArray(4), 0, 0));
+});
+
 test('parseAiHazeResponse validates JSON and rejects malformed output safely', () => {
   const good = parseAiHazeResponse(
-    '```json\n{"mode":"display_reading","detectedAqi":287,"hazeLevel":"poor","summary":"Monitor reads 287."}\n```'
+    '```json\n{"mode":"display_reading","detectedAqi":287,"hazeLevel":"moderateHaze","summary":"Monitor reads 287."}\n```'
   );
   assert.equal(good.valid, true);
   assert.equal(good.isHintOnly, true);
@@ -52,4 +57,7 @@ test('parseAiHazeResponse validates JSON and rejects malformed output safely', (
   assert.equal(bad.valid, false);
   assert.equal(bad.isHintOnly, true);
   assert.equal(bad.detectedAqi, null);
+
+  const empty = parseAiHazeResponse('');
+  assert.equal(empty.valid, false);
 });

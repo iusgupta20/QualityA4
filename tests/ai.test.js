@@ -14,6 +14,7 @@ test('AI supports 9 Indian languages and caps/sanitizes user input', () => {
   const longInput = 'a'.repeat(500) + '\n\x00';
   const clean = sanitizeUserQuestion(longInput);
   assert.equal(clean.length, MAX_AI_QUESTION_LENGTH);
+  assert.equal(sanitizeUserQuestion(null), '');
 });
 
 test('buildGroundedAiPrompt wraps user text in delimiters and grounds plan data', () => {
@@ -28,9 +29,15 @@ test('buildGroundedAiPrompt wraps user text in delimiters and grounds plan data'
   assert.ok(prompt.includes('"aqi":260'));
 });
 
-test('Offline grounded explainer works with no API key', () => {
+test('Offline grounded explainer works across topics with no API key', () => {
   const plan = generatePlan(220, { groups: ['children'] });
-  const text = buildOfflineGroundedExplanation(plan, 'gu', 'mask?');
-  assert.ok(text.includes('220'));
-  assert.ok(text.includes('N95'));
+  const textMask = buildOfflineGroundedExplanation(plan, 'gu', 'mask?');
+  assert.ok(textMask.includes('220'));
+  assert.ok(textMask.includes('N95'));
+
+  const textDoctor = buildOfflineGroundedExplanation(plan, 'en', 'when to see a doctor?');
+  assert.ok(textDoctor.includes('medical care'));
+
+  const textCooking = buildOfflineGroundedExplanation(plan, 'hi', 'खाना कैसे पकाएं?');
+  assert.ok(textCooking.length > 50);
 });
