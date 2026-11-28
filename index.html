@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light" data-size="normal">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Clean Air Helper (QualityA4) — GenAI-powered, accessible Urban Air Quality Assistant for families facing severe winter smog. Grounded in CPCB, WHO 2021, NCAP, GRAP &amp; MoHFW advisories.">
+  <meta name="theme-color" content="#1b6b46">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data:; connect-src 'self' https://geocoding-api.open-meteo.com https://air-quality-api.open-meteo.com https://generativelanguage.googleapis.com; object-src 'none'; base-uri 'self';">
+  <title>Clean Air Helper — QualityA4</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link" data-i18n="skipToContent">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">🌿</span>
+        <div>
+          <h1 data-i18n="appName">Clean Air Helper</h1>
+          <p class="tagline" data-i18n="appTagline">Simple, low-cost steps to protect your family from winter smog.</p>
+        </div>
+      </div>
+
+      <div class="controls-bar" role="group" aria-label="Display and language settings">
+        <label class="control-item">
+          <span data-i18n="uiLanguageLabel">UI Language</span>
+          <select id="ui-lang-select">
+            <option value="en">English</option>
+            <option value="hi">हिन्दी (Hindi)</option>
+            <option value="gu">ગુજરાતી (Gujarati)</option>
+          </select>
+        </label>
+
+        <label class="control-item">
+          <span data-i18n="themeLabel">Theme</span>
+          <select id="theme-select">
+            <option value="light" data-i18n="themeLight">Light</option>
+            <option value="dark" data-i18n="themeDark">Dark</option>
+            <option value="high-contrast" data-i18n="themeHighContrast">High Contrast</option>
+          </select>
+        </label>
+
+        <label class="control-item">
+          <span data-i18n="textSizeLabel">Text Size</span>
+          <select id="text-size-select">
+            <option value="normal" data-i18n="sizeNormal">Normal</option>
+            <option value="large" data-i18n="sizeLarge">Large</option>
+            <option value="xlarge" data-i18n="sizeXLarge">Extra Large</option>
+          </select>
+        </label>
+      </div>
+    </div>
+
+    <nav class="section-nav container" aria-label="Sections">
+      <a href="#section-location" data-i18n="navLocation">1. Air Today</a>
+      <a href="#section-profile" data-i18n="navProfile">2. Your Home</a>
+      <a href="#section-plan" data-i18n="navPlan">3. Action Plan</a>
+      <a href="#section-impact" data-i18n="navImpact">4. Impact</a>
+      <a href="#section-myths" data-i18n="navMyths">5. Myths & Groups</a>
+      <a href="#section-assistant" data-i18n="navAssistant">6. Ask Helper</a>
+    </nav>
+  </header>
+
+  <main id="main-content" class="container">
+    <!-- 1. LOCATION & LIVE / MANUAL AQI -->
+    <section id="section-location" class="card" aria-labelledby="heading-location">
+      <h2 id="heading-location" data-i18n="locationHeading">1. Check Air Today</h2>
+
+      <form id="city-search-form" class="row-form">
+        <label class="grow">
+          <span data-i18n="citySearchLabel">Search city or town</span>
+          <input id="city-input" type="text" maxlength="80" autocomplete="address-level2" data-i18n-placeholder="citySearchPlaceholder" placeholder="e.g. Delhi, Ahmedabad, Patna">
+        </label>
+        <div class="btn-group">
+          <button type="submit" class="btn btn-primary" data-i18n="searchCityBtn">Get Live Air</button>
+          <button type="button" id="voice-city-btn" class="btn btn-secondary" data-i18n="voiceCityBtn">Speak City</button>
+        </div>
+      </form>
+
+      <div class="quick-cities" aria-label="Quick city presets">
+        <span class="muted" data-i18n="quickCitiesLabel">Quick cities:</span>
+        <button type="button" class="btn btn-chip" data-city="Delhi">Delhi</button>
+        <button type="button" class="btn btn-chip" data-city="Ahmedabad">Ahmedabad</button>
+        <button type="button" class="btn btn-chip" data-city="Mumbai">Mumbai</button>
+        <button type="button" class="btn btn-chip" data-city="Patna">Patna</button>
+        <button type="button" class="btn btn-chip" data-city="Lucknow">Lucknow</button>
+      </div>
+
+      <p id="location-status" class="status-msg" aria-live="polite"></p>
+
+      <div class="aqi-dashboard">
+        <div id="aqi-badge" class="aqi-badge" data-band="moderate" aria-live="polite">
+          <div class="aqi-badge-top">
+            <span id="aqi-symbol" class="aqi-symbol" aria-hidden="true">▲</span>
+            <span id="aqi-number" class="aqi-number">180</span>
+            <span id="aqi-label" class="aqi-label">Moderate</span>
+          </div>
+          <div class="aqi-meta">
+            <span><strong data-i18n="pm25Label">PM2.5 (µg/m³)</strong>: <span id="pm25-value">84.0</span></span>
+            <span><span data-i18n="whoComparePrefix">WHO 2021 24h limit (15 µg/m³):</span> <strong id="who-multiple">5.6</strong><span data-i18n="whoMultipleSuffix">× above limit</span></span>
+            <span><span data-i18n="grapHintLabel">GRAP Stage Hint:</span> <strong id="grap-hint">Stage I</strong></span>
+          </div>
+        </div>
+
+        <div class="manual-aqi-box">
+          <label for="manual-aqi-range" data-i18n="manualAqiLabel">Or set AQI manually (offline fallback)</label>
+          <div class="manual-inputs">
+            <input id="manual-aqi-range" type="range" min="0" max="500" value="180">
+            <input id="manual-aqi-number" type="number" min="0" max="999" value="180" aria-label="Manual AQI value">
+          </div>
+        </div>
+      </div>
+
+      <div class="subcard">
+        <h3 data-i18n="photoHeading">Camera / Photo Haze Hint (Optional)</h3>
+        <p class="muted" data-i18n="photoHelp">Take or upload an outdoor sky photo or AQI screen. Stays on your device unless you add a Gemini key. Visual hint only — not a measurement.</p>
+        <label class="file-label">
+          <span data-i18n="photoInputLabel">Choose or take photo</span>
+          <input id="photo-input" type="file" accept="image/*" capture="environment">
+        </label>
+        <div id="photo-result" class="status-msg" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- 2. HOUSEHOLD PROFILE -->
+    <section id="section-profile" class="card" aria-labelledby="heading-profile">
+      <h2 id="heading-profile" data-i18n="profileHeading">2. Who Is in Your Home?</h2>
+
+      <fieldset class="fieldset">
+        <legend data-i18n="profileGroupsLabel">Select everyone who needs extra care:</legend>
+        <div class="checkbox-grid" id="groups-container">
+          <label class="check-pill"><input type="checkbox" name="group" value="children"> <span data-i18n="groupChildren">Children / Infants</span></label>
+          <label class="check-pill"><input type="checkbox" name="group" value="elderly"> <span data-i18n="groupElderly">Older Adults (60+)</span></label>
+          <label class="check-pill"><input type="checkbox" name="group" value="pregnant"> <span data-i18n="groupPregnant">Pregnant Women</span></label>
+          <label class="check-pill"><input type="checkbox" name="group" value="asthmaCopd"> <span data-i18n="groupAsthmaCopd">Asthma / COPD</span></label>
+          <label class="check-pill"><input type="checkbox" name="group" value="heartDiabetes"> <span data-i18n="groupHeartDiabetes">Heart / Diabetes</span></label>
+          <label class="check-pill"><input type="checkbox" name="group" value="outdoorWorker"> <span data-i18n="groupOutdoorWorker">Outdoor Worker</span></label>
+        </div>
+      </fieldset>
+
+      <div class="profile-grid">
+        <label>
+          <span data-i18n="commuteLabel">Main Commute</span>
+          <select id="commute-select">
+            <option value="publicTransit" data-i18n="commutePublicTransit">Bus / Metro</option>
+            <option value="walk" data-i18n="commuteWalk">Walking</option>
+            <option value="twoWheeler" data-i18n="commuteTwoWheeler">Two-wheeler / Scooter</option>
+            <option value="cycle" data-i18n="commuteCycle">Bicycle</option>
+            <option value="car" data-i18n="commuteCar">Car / Cab</option>
+            <option value="stayHome" data-i18n="commuteStayHome">Mostly Indoors</option>
+          </select>
+        </label>
+
+        <label>
+          <span data-i18n="cookingLabel">Cooking Fuel</span>
+          <select id="cooking-select">
+            <option value="lpgElectric" data-i18n="cookingLpg">LPG Gas</option>
+            <option value="induction" data-i18n="cookingInduction">Electric / Induction</option>
+            <option value="biomassWood" data-i18n="cookingBiomass">Wood / Dung / Crop Residue</option>
+            <option value="keroseneCoal" data-i18n="cookingKerosene">Kerosene / Coal</option>
+          </select>
+        </label>
+
+        <label>
+          <span data-i18n="heatingLabel">Winter Heating</span>
+          <select id="heating-select">
+            <option value="none" data-i18n="heatingNone">No Heating / Blankets</option>
+            <option value="electric" data-i18n="heatingElectric">Electric Heater</option>
+            <option value="woodCoal" data-i18n="heatingWoodCoal">Wood / Coal Sigri</option>
+            <option value="gas" data-i18n="heatingGas">Gas Heater</option>
+          </select>
+        </label>
+
+        <label>
+          <span data-i18n="budgetLabel">Budget for Air Protection</span>
+          <select id="budget-select">
+            <option value="freeOnly" data-i18n="budgetFree">Free Actions Only (₹0)</option>
+            <option value="lowCost" data-i18n="budgetLow">Low-Cost DIY (Under ₹1,500)</option>
+            <option value="moderate" data-i18n="budgetModerate">Can Buy HEPA Purifier</option>
+          </select>
+        </label>
+
+        <label>
+          <span data-i18n="purifierLabel">Existing Purifier</span>
+          <select id="purifier-select">
+            <option value="none" data-i18n="purifierNone">None</option>
+            <option value="diyBoxFan" data-i18n="purifierDiy">DIY Box-Fan Filter</option>
+            <option value="hepa" data-i18n="purifierHepa">HEPA Purifier</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <!-- 3. PERSONALIZED ACTION PLAN -->
+    <section id="section-plan" class="card" aria-labelledby="heading-plan">
+      <div class="section-header-row">
+        <h2 id="heading-plan" data-i18n="planHeading">3. Your Personalized Clean Air Plan</h2>
+        <div class="btn-group no-print">
+          <button type="button" id="read-plan-btn" class="btn btn-secondary" data-i18n="readPlanBtn">Read Plan Aloud</button>
+          <button type="button" id="stop-speech-btn" class="btn btn-secondary" data-i18n="stopSpeechBtn">Stop Reading</button>
+          <button type="button" id="print-plan-btn" class="btn btn-primary" data-i18n="printPlanBtn">Print Plan</button>
+        </div>
+      </div>
+
+      <div class="routine-grid">
+        <div class="subcard">
+          <h3 data-i18n="routineMorning">Morning</h3>
+          <ul id="plan-morning" class="action-list"></ul>
+        </div>
+        <div class="subcard">
+          <h3 data-i18n="routineDaytime">Daytime</h3>
+          <ul id="plan-daytime" class="action-list"></ul>
+        </div>
+        <div class="subcard">
+          <h3 data-i18n="routineEvening">Evening</h3>
+          <ul id="plan-evening" class="action-list"></ul>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="subcard">
+          <h3 data-i18n="indoorHacksHeading">Low-Cost Indoor Air Hacks</h3>
+          <ul id="plan-indoor" class="action-list"></ul>
+        </div>
+        <div class="subcard">
+          <h3 data-i18n="sustainableHeading">Cleaner, Sustainable Alternatives</h3>
+          <ul id="plan-sustainable" class="action-list"></ul>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="subcard">
+          <h3 data-i18n="avoidHeading">Things to Avoid</h3>
+          <ul id="plan-avoid" class="action-list"></ul>
+        </div>
+        <div class="subcard">
+          <h3 data-i18n="maskHeading">Mask Advice</h3>
+          <div id="plan-mask" class="action-list"></div>
+          <h3 class="mt-md" data-i18n="medicalHeading">When to Seek Medical Care Immediately</h3>
+          <ul id="plan-medical" class="plain-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. IMPACT & CO2 SAVINGS -->
+    <section id="section-impact" class="card" aria-labelledby="heading-impact">
+      <h2 id="heading-impact" data-i18n="impactHeading">4. Your Impact & Savings (Indicative Estimates)</h2>
+
+      <div class="two-col">
+        <div class="subcard">
+          <h3 data-i18n="exposureTitle">Estimated Daily PM2.5 Exposure</h3>
+          <div class="metric-row">
+            <span data-i18n="exposureTypical">Typical Day (without plan)</span>
+            <strong id="exp-typical">0 µg/m³·hr</strong>
+          </div>
+          <div class="bar-track" aria-hidden="true">
+            <div id="exp-typical-bar" class="bar-fill bar-typical"></div>
+          </div>
+
+          <div class="metric-row">
+            <span data-i18n="exposureRecommended">Recommended Day (with plan)</span>
+            <strong id="exp-recommended">0 µg/m³·hr</strong>
+          </div>
+          <div class="bar-track" aria-hidden="true">
+            <div id="exp-recommended-bar" class="bar-fill bar-recommended"></div>
+          </div>
+
+          <p class="highlight-stat">
+            <span data-i18n="exposureReduction">Indicative Exposure Reduction</span>:
+            <strong id="exp-reduction">0%</strong>
+          </p>
+          <p class="muted small-note" data-i18n="indicativeDisclaimer">Indicative estimate based on public-health assumptions, not a personal medical measurement.</p>
+        </div>
+
+        <div class="subcard">
+          <h3 data-i18n="co2Title">CO2 Savings Calculator</h3>
+          <div class="co2-form">
+            <label>
+              <span data-i18n="co2KmLabel">Car / scooter km replaced per week (bus, metro, walk, WFH)</span>
+              <input id="co2-km-input" type="number" min="0" max="1000" value="25">
+            </label>
+            <label>
+              <span data-i18n="co2VehicleLabel">Replaced vehicle type</span>
+              <select id="co2-vehicle-select">
+                <option value="car">Car / Cab</option>
+                <option value="twoWheeler">Two-wheeler / Scooter</option>
+              </select>
+            </label>
+            <label class="check-pill">
+              <input id="co2-cook-check" type="checkbox">
+              <span data-i18n="co2CleanCookLabel">Switched from wood/coal to LPG or induction</span>
+            </label>
+            <label class="check-pill">
+              <input id="co2-waste-check" type="checkbox" checked>
+              <span data-i18n="co2NoBurnLabel">Avoided burning leaves or household waste</span>
+            </label>
+          </div>
+          <p class="metric-row mt-md">
+            <span data-i18n="co2WeeklyLabel">Weekly CO2 saved (indicative):</span>
+            <strong id="co2-weekly">0 kg</strong>
+          </p>
+          <p class="metric-row">
+            <span data-i18n="co2AnnualLabel">Annual CO2 saved (indicative):</span>
+            <strong id="co2-annual">0 kg</strong>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. MYTHS VS FACTS & AFFECTED GROUPS -->
+    <section id="section-myths" class="card" aria-labelledby="heading-myths">
+      <h2 id="heading-myths" data-i18n="mythsHeading">5. Myths vs Facts & Who Is Affected</h2>
+
+      <h3 data-i18n="mythsSubheading">Common Winter Smog Myths</h3>
+      <div id="myths-list" class="knowledge-grid"></div>
+
+      <h3 class="mt-lg" data-i18n="groupsSubheading">Who Is Affected, Where & Simplest Protection</h3>
+      <div id="groups-knowledge-list" class="knowledge-grid"></div>
+
+      <h3 class="mt-lg" data-i18n="sourcesHeading">Public & Government Data Sources</h3>
+      <ul id="sources-list" class="plain-list"></ul>
+    </section>
+
+    <!-- 6. GENAI ASSISTANT (9 LANGUAGES + OFFLINE FALLBACK) -->
+    <section id="section-assistant" class="card no-print" aria-labelledby="heading-assistant">
+      <h2 id="heading-assistant" data-i18n="aiHeading">6. Ask Clean Air Helper (9 Indian Languages)</h2>
+
+      <div class="profile-grid">
+        <label>
+          <span data-i18n="aiLangLabel">Explanation Language</span>
+          <select id="ai-lang-select"></select>
+        </label>
+
+        <label>
+          <span data-i18n="aiKeyLabel">Optional Gemini API Key (kept in memory only, never saved)</span>
+          <input id="ai-key-input" type="password" autocomplete="off" data-i18n-placeholder="aiKeyPlaceholder" placeholder="Leave blank for offline grounded mode">
+        </label>
+      </div>
+
+      <form id="ai-form" class="mt-md">
+        <label>
+          <span data-i18n="aiQuestionLabel">Ask a simple question (max 400 characters)</span>
+          <textarea id="ai-question-input" rows="2" maxlength="400" data-i18n-placeholder="aiQuestionPlaceholder" placeholder="e.g. Is it safe for my child to walk to school today?"></textarea>
+        </label>
+        <div class="btn-group mt-sm">
+          <button type="submit" class="btn btn-primary" data-i18n="askAiBtn">Explain / Answer</button>
+          <button type="button" id="voice-question-btn" class="btn btn-secondary" data-i18n="voiceQuestionBtn">Speak Question</button>
+          <button type="button" id="read-ai-btn" class="btn btn-secondary" data-i18n="readAiBtn">Read Answer Aloud</button>
+          <button type="button" id="stop-ai-speech-btn" class="btn btn-secondary" data-i18n="stopSpeechBtn">Stop Reading</button>
+        </div>
+      </form>
+
+      <div id="ai-answer-box" class="ai-answer" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer container">
+    <p>Clean Air Helper (QualityA4) · Public-health guidance grounded in CPCB, WHO 2021, GRAP, MoHFW &amp; Open-Meteo.</p>
+  </footer>
+
+  <script type="module" src="src/ui/app.js"></script>
+</body>
+</html>

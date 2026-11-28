@@ -1,0 +1,35 @@
+name: Clean Air Helper CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node-version: [20.x, 22.x]
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Use Node.js ${{ matrix.node-version }}
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ matrix.node-version }}
+
+    - name: Run Built-in Node Tests
+      run: npm test
+
+    - name: Security Check - Ensure Zero innerHTML Usage
+      run: |
+        if grep -rn "innerHTML" src/; then
+          echo "Security Failure: innerHTML found in src/"
+          exit 1
+        else
+          echo "Security Passed: Zero innerHTML found in src/"
+        fi
