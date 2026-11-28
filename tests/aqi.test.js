@@ -7,8 +7,14 @@ import {
   getWhoMultiple,
   pm25ToCpcbAqi,
   validateAqi,
-  validatePm25
+  validatePm25,
+  CPCB_BANDS,
+  WHO_2021_PM25_24H,
+  AQI_MAX,
+  PM25_MAX
 } from '../src/core/aqi.js';
+
+// ── Band edge mapping ──────────────────────────────────────────────────────
 
 test('CPCB AQI band edges map to exact expected bands', () => {
   assert.equal(getCpcbBand(0).id, 'good');
@@ -27,6 +33,13 @@ test('CPCB AQI band edges map to exact expected bands', () => {
   assert.equal(getCpcbBand(999).id, 'severe');
 });
 
+test('getCpcbBand falls back to good for null/undefined/negative input', () => {
+  assert.equal(getCpcbBand(null).id, 'good');
+  assert.equal(getCpcbBand(undefined).id, 'good');
+});
+
+// ── GRAP stages ────────────────────────────────────────────────────────────
+
 test('CAQM GRAP stages match official thresholds', () => {
   assert.equal(getGrapStage(0), 'None');
   assert.equal(getGrapStage(50), 'None');
@@ -40,6 +53,13 @@ test('CAQM GRAP stages match official thresholds', () => {
   assert.ok(getGrapStage(451).includes('Stage IV'));
   assert.ok(getGrapStage(600).includes('Stage IV'));
 });
+
+test('getGrapStage handles null/undefined gracefully', () => {
+  assert.equal(getGrapStage(null), 'None');
+  assert.equal(getGrapStage(undefined), 'None');
+});
+
+// ── Conversions ────────────────────────────────────────────────────────────
 
 test('PM2.5 to CPCB AQI and inverse conversion across all breakpoints', () => {
   assert.equal(pm25ToCpcbAqi(0), 0);
@@ -59,6 +79,20 @@ test('PM2.5 to CPCB AQI and inverse conversion across all breakpoints', () => {
   assert.equal(cpcbAqiToPm25(500), 500);
 });
 
+test('pm25ToCpcbAqi throws on invalid input', () => {
+  assert.throws(() => pm25ToCpcbAqi(-1), /RangeError/);
+  assert.throws(() => pm25ToCpcbAqi('bad'), /RangeError/);
+  assert.throws(() => pm25ToCpcbAqi(null), /RangeError/);
+});
+
+test('cpcbAqiToPm25 throws on invalid input', () => {
+  assert.throws(() => cpcbAqiToPm25(-5), /RangeError/);
+  assert.throws(() => cpcbAqiToPm25('xyz'), /RangeError/);
+  assert.throws(() => cpcbAqiToPm25(null), /RangeError/);
+});
+
+// ── Validation ─────────────────────────────────────────────────────────────
+
 test('AQI and PM2.5 validation rejects invalid inputs and clamps extremes', () => {
   assert.equal(validateAqi(-5), null);
   assert.equal(validateAqi('abc'), null);
@@ -74,3 +108,40 @@ test('AQI and PM2.5 validation rejects invalid inputs and clamps extremes', () =
   assert.equal(getWhoMultiple(7.5), 0.5);
   assert.equal(getWhoMultiple(null), 0);
 });
+
+test('validateAqi clamps at AQI_MAX and rounds decimals', () => {
+  assert.equal(validateAqi(50.9), 51);
+  assert.equal(validateAqi(AQI_MAX + 1), AQI_MAX);
+  assert.equal(validateAqi(0), 0);
+});
+
+test('validatePm25 clamps at PM25_MAX and rounds to 1 decimal', () => {
+  assert.equal(validatePm25(PM25_MAX + 100), PM25_MAX);
+  assert.equal(validatePm25(0), 0);
+  assert.equal(validatePm25(14.567), 14.6);
+});
+
+// ── WHO multiple ───────────────────────────────────────────────────────────
+
+test('getWhoMultiple matches WHO_2021_PM25_24H constant', () => {
+  assert.equal(getWhoMultiple(WHO_2021_PM25_24H), 1);
+  assert.equal(getWhoMultiple(WHO_2021_PM25_24H * 2), 2);
+  assert.equal(getWhoMultiple(0), 0);
+});
+
+// ── Immutability ───────────────────────────────────────────────────────────
+
+test('CPCB_BANDS array and entries are frozen (immutable)', () => {
+  assert.ok(Object.isFrozen(CPCB_BANDS));
+  assert.ok(Object.isFrozen(CPCB_BANDS[0]));
+});
+
+test('getCpcbBand returns a band object with expected shape', () => {
+  const band = getCpcbBand(180);
+  assert.ok('id' in band);
+  assert.ok('labelKey' in band);
+  assert.ok('symbol' in band);
+  assert.ok('token' in band);
+  assert.ok('grapStage' in band);
+});
+
